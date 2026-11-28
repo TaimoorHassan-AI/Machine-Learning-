@@ -1,0 +1,96 @@
+PCA ON MNIST: NOTEPAD
+=====================
+
+GOAL
+----
+Shrink each 784-pixel image to 10 numbers, then classify digits with logistic regression.
+
+
+1. LOAD THE DATA
+----------------
+Code:
+    X, y = fetch_openml('mnist_784', version=1, return_X_y=True)
+
+- Downloads 70,000 handwritten digit images (0-9) from OpenML.
+- Each image is 28 x 28 = 784 features (one per pixel, values 0-255).
+- y holds the digit labels. They come back as strings like '5'.
+
+
+2. SPLIT INTO TRAIN AND TEST
+----------------------------
+Code:
+    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=0)
+
+- 80% (56,000 images) for training, 20% (14,000) for testing.
+- random_state=0 makes the split reproducible.
+
+
+3. FIT PCA ON TRAINING DATA ONLY
+--------------------------------
+Code:
+    pca = PCA(n_components=10)
+    X_train_reduced = pca.fit_transform(X_train)
+    X_test_reduced = pca.transform(X_test)
+
+- fit_transform learns the 10 directions of highest variance from the
+  TRAINING set and projects the training data onto them.
+- transform applies those same directions to the test set.
+- Never call fit on test data, or you leak information.
+- Result: each image goes from 784 features to 10.
+
+
+4. CHECK THE SHAPES
+-------------------
+Code:
+    print(X_train.shape)           # (56000, 784)
+    print(X_train_reduced.shape)   # (56000, 10)
+
+Same number of rows, far fewer columns.
+
+
+5. TRAIN THE CLASSIFIER
+-----------------------
+Code:
+    clf = LogisticRegression(max_iter=1000)
+    clf.fit(X_train_reduced, y_train)
+
+- Logistic regression learns to map the 10 compressed features to a digit label.
+- max_iter=1000 gives the solver enough iterations to converge.
+
+
+6. EVALUATE
+-----------
+Code:
+    print(clf.score(X_test_reduced, y_test))
+
+- score returns accuracy: the fraction of test images classified correctly.
+- It is computed on the test set, which the model never trained on,
+  so it reflects real performance.
+
+
+7. HOW MUCH INFORMATION WAS KEPT?
+---------------------------------
+Code:
+    print(np.sum(pca.explained_variance_ratio_))
+
+- explained_variance_ratio_ gives the share of variance each component captures.
+- Summing them gives the total kept. With 10 components on raw MNIST pixels
+  it is roughly half, so about half the variation is discarded.
+  Run it to see your exact value.
+
+
+THINGS TO KNOW
+--------------
+- SCALING: Pixels are 0-255, so PCA is dominated by bright pixels.
+  Dividing X by 255 (or using StandardScaler) is a good habit and often
+  improves results.
+
+- TRADE-OFF: More components keep more information but reduce the speed gain.
+  Try n_components=0.95 to let sklearn pick the number needed for 95% of
+  the variance.
+
+- ACCURACY: Logistic regression on raw pixels does better than on 10
+  components. Compression costs some accuracy in exchange for speed.
+
+- LABELS: The labels are strings. sklearn handles that, but
+  y.astype(int) is cleaner if you plot or compare numerically.

@@ -1,0 +1,23 @@
+from sklearn.datasets import make_blobs
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+X, y = make_blobs(n_samples=5000, centers=4, cluster_std=0.60, random_state=0)
+print(X)
+scaler =StandardScaler()
+X_scaled = scaler.fit_transform(X)
+import matplotlib.pyplot as plt
+plt.scatter(X_scaled[:, 0], X_scaled[:, 1], s=30, cmap='viridis')  
+plt.show() 
+
+kmeans=KMeans(n_clusters=5)
+kmeans.fit(X_scaled)
+plt.scatter(X_scaled[:, 0], X_scaled[:, 1], c=y) 
+
+from sklearn.datasets import make_moons
+X,_ = make_moons(n_samples=500, noise=0.05, random_state=0)
+
+plt.scatter(X[:, 0], X[:, 1])
+
+from sklearn.cluster import DBSCAN
+dbscan=DBSCAN(eps=0.2)
+dbscan.fit(X_scaled)

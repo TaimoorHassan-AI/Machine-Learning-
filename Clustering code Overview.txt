@@ -1,0 +1,123 @@
+CLUSTERING CODE EXPLANATION
+===========================
+
+This code compares K-Means and DBSCAN on two synthetic datasets:
+blobs (round clusters) and moons (crescent-shaped clusters).
+
+
+PART 1: IMPORTS
+---------------
+from sklearn.datasets import make_blobs
+    Generates fake clustered data for practice.
+
+from sklearn.preprocessing import StandardScaler
+    Rescales features to mean 0 and standard deviation 1.
+
+from sklearn.cluster import KMeans
+    The K-Means clustering algorithm.
+
+
+PART 2: CREATING THE BLOBS DATA
+-------------------------------
+X, y = make_blobs(n_samples=5000, centers=4, cluster_std=0.60, random_state=0)
+    X : the features, an array of shape (5000, 2), i.e. 5000 points with x and y.
+    y : the true cluster label for each point (0, 1, 2 or 3).
+    n_samples   : total number of points.
+    centers     : number of true clusters (4).
+    cluster_std : how spread out each cluster is. Smaller means tighter clusters.
+    random_state: fixes the randomness so results are reproducible.
+
+print(X)
+    Prints all 5000 coordinate pairs. Useful for a quick look, but very long
+    output. You can delete it.
+
+
+PART 3: SCALING
+---------------
+scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+    Standardizes each column: (value - mean) / std.
+    Why: distance-based algorithms (K-Means, DBSCAN) are sensitive to scale.
+    fit_transform learns the mean and std from X and applies them to X.
+
+
+PART 4: PLOTTING THE SCALED DATA
+--------------------------------
+import matplotlib.pyplot as plt
+plt.scatter(X_scaled[:, 0], X_scaled[:, 1], s=30, cmap='viridis')
+plt.show()
+    Draws the scaled points. X_scaled[:, 0] is the first column (x-axis),
+    X_scaled[:, 1] is the second column (y-axis).
+    s=30 sets the marker size.
+    Note: cmap only has an effect when c= is given. Here it does nothing.
+    All points appear the same color, so the clusters are not visible yet.
+
+
+PART 5: K-MEANS
+---------------
+kmeans = KMeans(n_clusters=5)
+kmeans.fit(X_scaled)
+    Creates a K-Means model asking for 5 clusters, then fits it to the data.
+    K-Means assigns each point to the nearest of 5 centers and repeats
+    until the centers stop moving.
+    Note: the data has 4 true clusters, but this asks for 5. The model
+    will split one real cluster in two.
+
+plt.scatter(X_scaled[:, 0], X_scaled[:, 1], c=y)
+    Plots the points colored by the TRUE labels y, not by the K-Means result.
+    To see what K-Means found, use kmeans.labels_ instead of y:
+        c=kmeans.labels_
+    Also, plt.show() is missing here, so the plot will not display in a
+    script (it may appear in a notebook).
+
+
+PART 6: MOONS DATA
+------------------
+from sklearn.datasets import make_moons
+X, _ = make_moons(n_samples=500, noise=0.05, random_state=0)
+    Creates 500 points forming two interlocking crescents.
+    The underscore _ means the labels are ignored.
+    Note: this overwrites X from Part 2. The blobs data is gone after this.
+    noise: how much random scatter is added to the crescents.
+
+plt.scatter(X[:, 0], X[:, 1])
+    Plots the moons data. It is NOT scaled. No plt.show() here either.
+
+
+PART 7: DBSCAN
+--------------
+from sklearn.cluster import DBSCAN
+dbscan = DBSCAN(eps=0.2)
+dbscan.fit(X_scaled)
+    DBSCAN groups points that are densely packed together. It does not
+    need the number of clusters in advance. It also labels outliers as -1.
+    eps: the maximum distance between two points to count as neighbors.
+
+    BUG: this fits DBSCAN on X_scaled, which is the BLOBS data from
+    Part 3. It should be the moons data. The correct line would be:
+        X_moons_scaled = StandardScaler().fit_transform(X)
+        dbscan.fit(X_moons_scaled)
+    Or, to keep it simple, just:
+        dbscan.fit(X)
+    Also, eps=0.2 was chosen for scaled blobs data. The right eps for
+    the moons data depends on its scale, so it may need tuning.
+
+
+SUMMARY OF ISSUES TO FIX
+------------------------
+1. DBSCAN is fitted on the wrong dataset (blobs instead of moons).
+2. Plots use true labels (y) instead of the model's labels (kmeans.labels_,
+   dbscan.labels_), so the algorithm results are never actually shown.
+3. KMeans uses n_clusters=5, but the blobs data has 4 true clusters.
+4. plt.show() is missing after some plots.
+5. cmap has no effect without c=.
+6. print(X) prints 5000 rows and is probably not needed.
+
+
+NEXT STEPS TO TRY
+-----------------
+- Plot kmeans.labels_ and dbscan.labels_ to compare the results.
+- Try n_clusters=4 for K-Means on the blobs data.
+- Experiment with different eps values for DBSCAN, such as 0.1, 0.2, 0.3.
+- Explain in your own words why K-Means struggles with the moons data
+  but DBSCAN does not.

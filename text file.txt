@@ -1,0 +1,104 @@
+BREAST CANCER CLASSIFICATION WITH K-NEAREST NEIGHBORS (KNN)
+=============================================================
+
+OVERVIEW
+
+This program uses the K-Nearest Neighbors algorithm to classify breast cancer tumors as malignant or benign. It works with the Breast Cancer Wisconsin dataset from scikit-learn. The data comes from digitized images of cell nuclei. From these images, 30 numerical features are extracted. The model learns to predict whether a tumor is malignant or benign based on these features.
+
+
+STEP 1: LOADING THE DATA
+
+The function load_breast_cancer(return_X_y=True) loads the dataset. It returns two parts:
+
+X is a matrix with 569 rows and 30 columns. Each row is a sample and each column is a feature.
+
+y is a one-dimensional array with the label for each sample.
+
+In this dataset, 0 stands for malignant and 1 stands for benign.
+
+
+STEP 2: SPLITTING THE DATA
+
+The data is split into a training set and a testing set using train_test_split.
+
+test_size=0.2 means 20% of the data is kept for testing, which is about 114 samples.
+
+The remaining 80%, about 455 samples, is used for training.
+
+random_state=42 makes sure the split is the same every time the program runs. This makes the results reproducible.
+
+
+STEP 3: SCALING THE FEATURES
+
+K-Nearest Neighbors depends on distance measurements. If some features have larger numeric ranges than others, they can unfairly influence the distance. To fix this, we use StandardScaler.
+
+The scaler is fitted on the training data only. It calculates the mean and standard deviation from the training set.
+
+It then transforms both the training and test data using those values.
+
+This ensures the test data does not influence the scaling process.
+
+The scaled training and test features are stored as X_train_scaled and X_test_scaled.
+
+
+STEP 4: CREATING AND TRAINING THE MODEL
+
+We create a KNN classifier using KNeighborsClassifier(). By default, it uses:
+
+n_neighbors=5, meaning it looks at the 5 closest training samples when making a prediction.
+
+Euclidean distance to measure how close two points are.
+
+The fit() method does not learn weights the way many models do. It stores the training data. When a new sample comes in, the model compares it to the stored data to find its nearest neighbors.
+
+
+STEP 5: EVALUATING THE MODEL
+
+We use clf.score() to check accuracy. This function returns the fraction of predictions that are correct. For example, 0.96 means 96% correct.
+
+Training accuracy shows how well the model fits the training data.
+
+Testing accuracy shows how well the model works on new, unseen data.
+
+Testing accuracy is more important because it tells us whether the model generalizes well. A big difference between training and testing accuracy may mean the model is overfitting. With k=5, KNN usually shows only a small gap on this dataset.
+
+
+STEP 6: INSPECTING ONE PREDICTION
+
+We pick one test sample: single_instance = X_test_scaled[0].
+
+We print its 30 scaled values.
+
+Then we use:
+
+clf.predict() to get the predicted class (0 or 1) for this sample.
+
+clf.predict_proba() to get the probability of each class.
+
+For k=5, probabilities are based on the proportion of the 5 nearest neighbors. For example, if 4 out of 5 neighbors are benign, the output might be [0.2, 0.8]. This means a 20% chance of malignant and an 80% chance of benign.
+
+Note: predict() and predict_proba() expect a 2D array as input. That is why the sample is wrapped in square brackets: [single_instance].
+
+
+SUMMARY OF WHAT THE PROGRAM SHOWS
+
+1. The dataset is loaded and divided into training and testing sets.
+
+2. The features are scaled using statistics from the training set only.
+
+3. A KNN classifier with 5 neighbors is trained.
+
+4. Training and testing accuracy are printed.
+
+5. One test sample is shown, along with its predicted class and class probabilities.
+
+
+POSSIBLE IMPROVEMENTS (NOT IN THE CODE)
+
+Try different values of n_neighbors to see which gives the best test accuracy.
+
+Use cross-validation to get a more reliable estimate of model performance.
+
+Print a confusion matrix or a classification report for more detail about the model's predictions.
+
+Compare KNN with other classifiers such as logistic regression or support vector machines.

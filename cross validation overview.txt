@@ -1,0 +1,79 @@
+KNN CROSS-VALIDATION ON BREAST CANCER DATA: WHAT THE CODE DOES
+================================================================
+
+GOAL
+----
+Train a K-Nearest Neighbors (KNN) classifier to predict whether a breast tumor is malignant or benign, and estimate how accurate it is on data it has not seen before.
+
+
+THE DATASET
+-----------
+load_breast_cancer() loads a built-in dataset with 569 samples. Each sample is one tumor. Each has 30 numeric features describing the cell nuclei in a digitized image (radius, texture, smoothness, and so on).
+
+X holds the 30 features for every sample (a 569 x 30 table).
+y holds the label for every sample: 0 = malignant, 1 = benign.
+
+
+STEP 1: SCALING THE FEATURES
+----------------------------
+StandardScaler transforms each feature so it has a mean of 0 and a standard deviation of 1.
+
+Why it matters: KNN decides based on distance between samples. Some features have values in the hundreds (such as area) while others are below 1 (such as smoothness). Without scaling, the large-valued features would dominate the distance calculation and the small ones would barely count.
+
+fit_transform() does two things. fit() learns each feature's mean and standard deviation. transform() applies that formula to the data.
+
+
+STEP 2: CREATING THE MODEL
+--------------------------
+KNeighborsClassifier() creates a KNN model with default settings. The most important default is n_neighbors=5.
+
+How KNN predicts: for a new tumor, it finds the 5 training tumors closest to it (by Euclidean distance across the 30 scaled features) and takes a majority vote on their labels.
+
+KNN has no real "training" step. It stores the data and does the work at prediction time.
+
+
+STEP 3: CROSS-VALIDATION
+------------------------
+cross_val_score(clf, X_scaled, y, cv=5) runs 5-fold cross-validation:
+
+1. The data is split into 5 equal parts (folds).
+2. The model trains on 4 folds and is tested on the 1 fold left out.
+3. This repeats 5 times, so each fold is the test set exactly once.
+4. Each run gives an accuracy score: the fraction of test samples predicted correctly.
+
+The result, scores, is an array of 5 accuracy values, one per fold.
+
+Why cross-validation: a single train/test split can be lucky or unlucky. Testing on 5 different splits gives a more reliable picture of how the model performs.
+
+
+STEP 4: THE OUTPUT
+------------------
+print("Cross-validation scores:", scores) shows the 5 individual accuracies. Values close together mean the model is consistent. Large gaps mean performance depends heavily on which data it was tested on.
+
+np.mean(scores) averages the 5 accuracies into one number. This is the model's estimated accuracy on new data. For this dataset, KNN typically scores around 0.92 to 0.96, though the exact result depends on the version of scikit-learn.
+
+
+IMPORTANT CAVEAT: DATA LEAKAGE
+------------------------------
+The script scales all the data before cross-validation. Each test fold has therefore influenced the scaling (its mean and standard deviation were included when the scaler was fitted). This makes the accuracy estimate slightly optimistic.
+
+The correct approach is to put the scaler and the model in a Pipeline so the scaler is fitted only on each training fold:
+
+    from sklearn.pipeline import make_pipeline
+    pipe = make_pipeline(StandardScaler(), KNeighborsClassifier())
+    scores = cross_val_score(pipe, X, y, cv=5)
+
+With this version, you pass the raw X and let the pipeline handle scaling correctly inside each fold.
+
+
+SMALL CODE NOTE
+---------------
+The second import (from sklearn.model_selection import cross_val_score) sits in the middle of the script. It works, but the convention is to put all imports at the top of the file.
+
+
+SUMMARY
+-------
+1. Load 569 tumors with 30 features each.
+2. Scale the features so distances are fair.
+3. Use 5-fold cross-validation to test a KNN model (k=5) on five different splits.
+4. Report the five accuracies and their average.

@@ -1,0 +1,75 @@
+CODE FLOW EXPLANATION: Random Forest with Grid Search on Breast Cancer Data
+==========================================================================
+
+GOAL
+Find the best Random Forest settings for classifying breast cancer tumors
+as malignant or benign, then measure how well that model performs on data
+it has never seen.
+
+
+STEP 1: LOAD THE DATA
+load_breast_cancer(return_X_y=True) loads a built-in dataset of 569 tumor
+samples. X holds 30 numeric features per sample (such as radius, texture,
+and smoothness). y holds the label for each sample: 0 or 1 (malignant or
+benign).
+
+
+STEP 2: SPLIT INTO TRAIN AND TEST SETS
+train_test_split sets aside 20% of the data (test_size=0.2) as the test set.
+The remaining 80% becomes the training set. random_state=0 makes the split
+the same every time you run the code, so results are reproducible.
+The test set is kept hidden until the very end. This prevents the model
+from being judged on data it was tuned on.
+
+
+STEP 3: DEFINE THE SETTINGS TO TRY
+param_grid lists the values to test for three Random Forest settings:
+  n_estimators:      number of trees (50, 100, or 200)
+  max_depth:         how deep each tree can grow (None, 10, or 20)
+  min_samples_split: minimum samples needed to split a node (2, 5, or 10)
+That is 3 x 3 x 3 = 27 combinations.
+
+
+STEP 4: SET UP THE BASE MODEL
+RandomForestClassifier creates an untrained model. random_state=0 keeps its
+internal randomness consistent between runs.
+
+
+STEP 5: RUN THE GRID SEARCH
+GridSearchCV tries every one of the 27 combinations. For each one, it uses
+5-fold cross-validation (cv=5). This splits the training data into 5 parts,
+trains on 4, tests on the remaining 1, and rotates through all 5 parts.
+That gives 27 x 5 = 135 model fits in total. scoring='accuracy' means each
+combination is ranked by how often it predicts correctly.
+grid_search.fit(x_train, y_train) runs all of this. Only training data is
+used here.
+
+
+STEP 6: REPORT THE BEST SETTINGS
+grid_search.best_params_ holds the combination with the highest average
+cross-validation accuracy. print() displays it.
+
+
+STEP 7: GET THE BEST MODEL
+grid_search.best_estimator_ is the best model, already retrained on the
+full training set using the winning settings.
+
+
+STEP 8: EVALUATE ON THE TEST SET
+best_clf.score(x_test, y_test) predicts labels for the untouched test set
+and returns the fraction it gets right. This is the final, honest estimate
+of how the model performs on new data.
+
+
+SUMMARY OF THE FLOW
+Load data -> Split train/test -> Define settings -> Grid search with
+cross-validation on training data -> Pick best settings -> Retrain best
+model -> Test once on held-out data -> Print accuracy.
+
+
+NOTES
+- The test set is never used to choose settings. That is what keeps the
+  final score fair.
+- Speed tip: n_jobs=1 is set on the classifier, which only affects tree
+  building. To run the 135 fits in parallel, pass n_jobs=-1 to GridSearchCV
+  instead. It will finish much faster on a multi-core machine.

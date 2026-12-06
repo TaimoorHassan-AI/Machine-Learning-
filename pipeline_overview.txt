@@ -1,0 +1,93 @@
+PIPELINE OVERVIEW
+=================
+
+This file explains what the code does, section by section.
+
+
+PART 1: SIMPLE PIPELINE (one numeric feature)
+---------------------------------------------
+
+Data
+The dataset has 10 rows and two columns:
+- Social_media_followers: follower counts. Rows 2 and 6 are missing (NaN).
+- Sold_out: the target. 1 means the item sold out, 0 means it did not.
+
+Steps
+1. Build a DataFrame from the dictionary and print it.
+2. Split features (X1) and target (y1) into columns.
+3. Split into training and test sets with train_test_split, using test_size=0.3
+   (70% train, 30% test) and random_state=42 so the split is repeatable.
+   With 10 rows this gives 7 training rows and 3 test rows.
+4. Print the shapes of both sets to confirm the split.
+5. Create a SimpleImputer with strategy='mean'. It replaces missing values
+   with the average of the non-missing values in the training data.
+6. Create a LogisticRegression model.
+7. Combine the imputer and the model into one pipeline with make_pipeline.
+   The pipeline runs the imputer first, then the model.
+8. Fit the pipeline on the training data only.
+9. Print the test score and the training score (both are accuracy).
+10. Print the imputer's learned mean and the model's coefficients, which show
+    how the model weights the follower count.
+
+What the results mean
+Both scores were 1.0. The training set is easy to separate by follower count,
+and the 3 test rows all have Sold_out = 0, so the model predicted all of them
+correctly. A perfect score on 3 rows says little about how well the model works.
+
+
+PART 2: MORE ADVANCED PIPELINE (numeric and categorical features)
+-----------------------------------------------------------------
+
+Data
+A second dataset adds a Genre column (Rock, Metal, Bluegrass, or missing) to
+the same follower counts and target. Columns 0 and 1 are features (Genre and
+Social_media_followers), and column 2 is the target (Sold_out).
+
+Steps
+1. Build the DataFrame and print it.
+2. Select features with iloc and the target with iloc, then split into
+   training and test sets (70/30, random_state=42). Print the training shape.
+3. Define two lists of column names: num_cols for numeric columns and cat_cols
+   for categorical columns.
+4. Build a numeric pipeline (num_pipeline):
+   - SimpleImputer with strategy='mean' fills missing follower counts.
+   - StandardScaler rescales the values to a mean of 0 and standard deviation of 1.
+5. Build a categorical pipeline (cat_pipeline):
+   - SimpleImputer with strategy='most_frequent' fills missing genres with the
+     most common genre.
+   - OneHotEncoder turns each genre into its own 0/1 column. handle_unknown='ignore'
+     prevents errors when a genre appears at prediction time that was not seen
+     in training. sparse_output=False returns a regular array.
+6. Combine the two pipelines with ColumnTransformer. Each pipeline runs only on
+   its own columns. remainder='drop' removes any other columns. n_jobs=-1 runs
+   the transformers in parallel where possible.
+7. Create a DecisionTreeClassifier.
+8. Combine the ColumnTransformer and the decision tree into one pipeline
+   (pipefinal) with make_pipeline.
+9. Fit pipefinal on the training data and print the test score.
+
+Why pipelines are useful here
+Every preprocessing step (filling missing values, scaling, encoding) is learned
+from the training data only and then applied to the test data. This prevents
+data leakage, where information from the test set influences training. Keeping
+all steps in one object also means the same transformations are applied
+automatically whenever new data is passed in.
+
+
+LIMITATIONS
+-----------
+- The dataset has 10 rows, so the 3-row test set is too small to measure
+  performance reliably. One wrong prediction changes the score by about 0.33.
+- The test set is the same size in both parts, so the same caution applies to
+  the Part 2 score.
+- Better practice would use more data, stratify=y in train_test_split so both
+  classes appear in the test set, and cross_val_score to average over several
+  splits.
+
+
+SUMMARY
+-------
+Part 1 builds a pipeline that fills missing values and fits logistic regression
+on one numeric feature. Part 2 extends the idea to mixed data: it scales numeric
+columns, encodes categorical columns, and trains a decision tree, all inside a
+single pipeline that is fitted and scored in one step.
